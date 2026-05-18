@@ -1,0 +1,34 @@
+/* ── Fonts ─────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+/* ── Base typography ───────────────────────────────────────── */
+body                { font-family: 'DM Sans', sans-serif; }
+h1, h2, h3          { font-family: 'DM Serif Display', serif; }
+input, select, textarea { font-family: 'DM Sans', sans-serif; }
+
+/* ── HTMX loading indicator ────────────────────────────────── */
+.htmx-indicator                { opacity: 0; transition: opacity 200ms; }
+.htmx-request .htmx-indicator  { opacity: 1; }
+
+/* ── Fade-in animation ─────────────────────────────────────── */
+.fade-in { animation: fadeIn 0.3s ease-in; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Stat cards (top-border accent) ───────────────────────── */
+.stat-card {
+    position: relative;
+    overflow: hidden;
+}
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+}
+.stat-income::before  { background: #10b981; }
+.stat-expense::before { background: #f43f5e; }
+.stat-net::before     { background: #f59e0b; }

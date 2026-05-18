@@ -1,0 +1,246 @@
+<div class="fade-in space-y-6">
+
+  <!-- Property Header -->
+  <div class="bg-white border border-stone-200 rounded-2xl p-6">
+    <div class="flex items-start justify-between">
+      <div>
+        <h2 class="text-2xl text-stone-900">{{ prop.name }}</h2>
+        <p class="text-stone-500 text-sm mt-1">{{ prop.address }}</p>
+        {% if prop.purchase_price %}
+        <p class="text-xs text-stone-400 mt-1">Purchase price: ${{ "%.2f"|format(prop.purchase_price) }}</p>
+        {% endif %}
+        {% if prop.notes %}
+        <p class="text-xs text-stone-400 mt-1 italic">{{ prop.notes }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-3 gap-4 mt-6">
+      <div class="stat-card stat-income bg-emerald-50 rounded-xl p-4">
+        <p class="text-xs font-medium text-emerald-700 uppercase tracking-wider">Total Rent</p>
+        <p class="text-2xl font-semibold text-emerald-700 mt-1">${{ "%.0f"|format(total_rent) }}</p>
+      </div>
+      <div class="stat-card stat-expense bg-rose-50 rounded-xl p-4">
+        <p class="text-xs font-medium text-rose-600 uppercase tracking-wider">Total Expenses</p>
+        <p class="text-2xl font-semibold text-rose-600 mt-1">${{ "%.0f"|format(total_expenses) }}</p>
+      </div>
+      <div class="stat-card stat-net {% if net >= 0 %}bg-amber-50{% else %}bg-rose-50{% endif %} rounded-xl p-4">
+        <p
+          class="text-xs font-medium {% if net >= 0 %}text-amber-700{% else %}text-rose-600{% endif %} uppercase tracking-wider">
+          Net Income</p>
+        <p class="text-2xl font-semibold {% if net >= 0 %}text-amber-700{% else %}text-rose-600{% endif %} mt-1">
+          {% if net < 0 %}-{% endif %}${{ "%.0f" |format(net|abs) }} </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Two-column: Rent + Expenses -->
+  <div class="grid grid-cols-2 gap-6">
+
+    <!-- Rent Received -->
+    <div class="bg-white border border-stone-200 rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base text-stone-800 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+          Rent Received
+        </h3>
+        <button onclick="document.getElementById('add-rent-modal').classList.remove('hidden')"
+          class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+          </svg>
+          Add
+        </button>
+      </div>
+
+      {% if rent_payments %}
+      <div class="space-y-2">
+        {% for r in rent_payments %}
+        <div class="group flex items-center justify-between py-2 border-b border-stone-100 last:border-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-medium text-stone-500">{{ r.month }}</span>
+              {% if r.tenant_name %}<span class="text-xs text-stone-400">· {{ r.tenant_name }}</span>{% endif %}
+            </div>
+            {% if r.notes %}<p class="text-xs text-stone-400 truncate mt-0.5">{{ r.notes }}</p>{% endif %}
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="text-sm font-semibold text-emerald-600">${{ "%.0f"|format(r.amount) }}</span>
+            <button hx-delete="/rent/{{ r.id }}/delete" hx-target="#property-detail" hx-swap="innerHTML"
+              class="opacity-0 group-hover:opacity-100 text-stone-300 hover:text-rose-500 transition-all">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-8 text-stone-300">
+        <svg class="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <p class="text-xs">No rent recorded yet</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Expenses -->
+    <div class="bg-white border border-stone-200 rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base text-stone-800 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>
+          Expenses
+        </h3>
+        <button onclick="document.getElementById('add-expense-modal').classList.remove('hidden')"
+          class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+          </svg>
+          Add
+        </button>
+      </div>
+
+      {% if expenses %}
+      <div class="space-y-2">
+        {% for e in expenses %}
+        <div class="group flex items-center justify-between py-2 border-b border-stone-100 last:border-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-medium text-stone-500">{{ e.month }}</span>
+              <span class="text-xs bg-stone-100 text-stone-500 px-1.5 py-0.5 rounded">{{ e.category }}</span>
+            </div>
+            {% if e.description %}<p class="text-xs text-stone-400 truncate mt-0.5">{{ e.description }}</p>{% endif %}
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="text-sm font-semibold text-rose-500">${{ "%.0f"|format(e.amount) }}</span>
+            <button hx-delete="/expenses/{{ e.id }}/delete" hx-target="#property-detail" hx-swap="innerHTML"
+              class="opacity-0 group-hover:opacity-100 text-stone-300 hover:text-rose-500 transition-all">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-8 text-stone-300">
+        <svg class="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+        </svg>
+        <p class="text-xs">No expenses recorded yet</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Add Rent Modal -->
+<div id="add-rent-modal"
+  class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-sm">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 fade-in">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-xl text-stone-800">Record Rent</h2>
+      <button onclick="document.getElementById('add-rent-modal').classList.add('hidden')"
+        class="text-stone-400 hover:text-stone-600 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <form hx-post="/rent/add" hx-target="#property-detail" hx-swap="innerHTML"
+      hx-on::after-request="document.getElementById('add-rent-modal').classList.add('hidden'); this.reset()"
+      class="space-y-4">
+      <input type="hidden" name="property_id" value="{{ prop.id }}" />
+      <div>
+        <label class="block text-xs font-medium text-stone-500 uppercase tracking-wider mb-1">Month *</label>
+        <input name="month" type="month" required
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-500 uppercase tracking-wider mb-1">Amount *</label>
+        <input name="amount" type="number" step="0.01" min="0" required placeholder="0.00"
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-500 uppercase tracking-wider mb-1">Tenant Name</label>
+        <input name="tenant_name" placeholder="Optional"
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-500 uppercase tracking-wider mb-1">Notes</label>
+        <input name="notes" placeholder="Optional"
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent" />
+      </div>
+      <div class="flex gap-3 pt-1">
+        <button type="button" onclick="document.getElementById('add-rent-modal').classList.add('hidden')"
+          class="flex-1 border border-stone-200 text-stone-600 text-sm font-medium py-2 rounded-lg hover:bg-stone-50 transition-colors">Cancel</button>
+        <button type="submit"
+          class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium py-2 rounded-lg transition-colors">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Expense Modal -->
+<div id="add-expense-modal"
+  class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-sm">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 fade-in">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-xl text-stone-800">Add Expense</h2>
+      <button onclick="document.getElementById('add-expense-modal').classList.add('hidden')"
+        class="text-stone-400 hover:text-stone-600 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <form hx-post="/expenses/add" hx-target="#property-detail" hx-swap="innerHTML"
+      hx-on::after-request="document.getElementById('add-expense-modal').classList.add('hidden'); this.reset()"
+      class="space-y-4">
+      <input type="hidden" name="property_id" value="{{ prop.id }}" />
+      <div>
+        <label class="block text-xs font-medium text-stone-500 uppercase tracking-wider mb-1">Month *</label>
+        <input name="month" type="month" required
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-transparent" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-500 uppercase tracking-wider mb-1">Category *</label>
+        <select name="category" required
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-transparent bg-white">
+          <option value="">Select category…</option>
+          <option>Mortgage</option>
+          <option>Insurance</option>
+          <option>Property Tax</option>
+          <option>Maintenance</option>
+          <option>Repairs</option>
+          <option>HOA</option>
+          <option>Utilities</option>
+          <option>Property Management</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-500 uppercase tracking-wider mb-1">Amount *</label>
+        <input name="amount" type="number" step="0.01" min="0" required placeholder="0.00"
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-transparent" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-500 uppercase tracking-wider mb-1">Description</label>
+        <input name="description" placeholder="Optional detail"
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-transparent" />
+      </div>
+      <div class="flex gap-3 pt-1">
+        <button type="button" onclick="document.getElementById('add-expense-modal').classList.add('hidden')"
+          class="flex-1 border border-stone-200 text-stone-600 text-sm font-medium py-2 rounded-lg hover:bg-stone-50 transition-colors">Cancel</button>
+        <button type="submit"
+          class="flex-1 bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium py-2 rounded-lg transition-colors">Save</button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,87 @@
+# ── 1. PersistentVolumeClaim ────────────────────────────────────────────────
+# Provisions an EBS volume to persist the SQLite database across pod restarts.
+# ReadWriteOnce is correct here — only one pod mounts it (single replica).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rent-tracker-db
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: gp2 # standard EKS EBS storage class; use gp3 if available
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+# ── 2. Deployment ────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rent-tracker
+  namespace: default
+  labels:
+    app: rent-tracker
+spec:
+  replicas: 1 # must stay 1 while using SQLite + ReadWriteOnce EBS
+  selector:
+    matchLabels:
+      app: rent-tracker
+  template:
+    metadata:
+      labels:
+        app: rent-tracker
+    spec:
+      containers:
+        - name: rent-tracker
+          image: 855575884768.dkr.ecr.us-east-2.amazonaws.com/rent-tracker:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_PATH
+              value: /data/rent_tracker.db
+          volumeMounts:
+            - name: db-storage
+              mountPath: /data # SQLite file lives here, backed by EBS
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - name: db-storage
+          persistentVolumeClaim:
+            claimName: rent-tracker-db
+
+---
+# ── 3. Service ───────────────────────────────────────────────────────────────
+# Use LoadBalancer to get an AWS ALB/NLB endpoint, or ClusterIP if you have
+# an ingress controller already set up.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rent-tracker
+  namespace: default
+spec:
+  type: LoadBalancer # swap to ClusterIP + Ingress if preferred
+  selector:
+    app: rent-tracker
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
